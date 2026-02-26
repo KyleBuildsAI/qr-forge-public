@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Forge - QR Code Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+        .subtitle {
+            color: #888;
+            margin-bottom: 32px;
+            font-size: 1rem;
+        }
+        .panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            align-items: start;
+        }
+        @media (max-width: 700px) {
+            .panel { grid-template-columns: 1fr; }
+        }
+        .form-section {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 24px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #aaa;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+        .color-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .color-input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .color-input-wrap input[type="color"] {
+            width: 36px;
+            height: 36px;
+            padding: 2px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid #333;
+            background: #111;
+        }
+        .color-input-wrap input[type="text"] {
+            flex: 1;
+        }
+        .preset-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .preset-tab {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid #333;
+            background: #111;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .preset-tab:hover { border-color: #6366f1; color: #fff; }
+        .preset-tab.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #6366f1;
+            color: #fff;
+            margin-top: 8px;
+        }
+        .btn:hover { background: #5558e6; }
+        .preview-section {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        .preview-box {
+            width: 300px;
+            height: 300px;
+            background: #111;
+            border: 2px dashed #333;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .preview-box img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        .preview-box .placeholder {
+            color: #555;
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 20px;
+        }
+        .download-btn {
+            background: #22c55e;
+            padding: 10px 24px;
+            width: auto;
+        }
+        .download-btn:hover { background: #1db954; }
+        .wifi-fields, .vcard-fields, .email-fields, .sms-fields { display: none; }
+        .wifi-fields.visible, .vcard-fields.visible,
+        .email-fields.visible, .sms-fields.visible { display: block; }
+        footer {
+            text-align: center;
+            padding: 32px 0 16px;
+            color: #555;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QR Forge</h1>
+        <p class="subtitle">Generate styled QR codes with custom colors, logos, and shapes</p>
+
+        <div class="panel">
+            <div class="form-section">
+                <div class="preset-tabs">
+                    <button class="preset-tab active" data-preset="text">Text / URL</button>
+                    <button class="preset-tab" data-preset="wifi">WiFi</button>
+                    <button class="preset-tab" data-preset="vcard">vCard</button>
+                    <button class="preset-tab" data-preset="email">Email</button>
+                    <button class="preset-tab" data-preset="sms">SMS</button>
+                </div>
+
+                <form id="qr-form" enctype="multipart/form-data">
+                    <div class="form-group" id="data-group">
+                        <label for="data">Content</label>
+                        <textarea id="data" name="data" placeholder="Enter text or URL..."></textarea>
+                    </div>
+
+                    <div class="wifi-fields">
+                        <div class="form-group">
+                            <label for="wifi-ssid">SSID</label>
+                            <input type="text" id="wifi-ssid" placeholder="Network name">
+                        </div>
+                        <div class="form-group">
+                            <label for="wifi-pass">Password</label>
+                            <input type="text" id="wifi-pass" placeholder="Network password">
+                        </div>
+                        <div class="form-group">
+                            <label for="wifi-security">Security</label>
+                            <select id="wifi-security">
+                                <option value="WPA">WPA/WPA2</option>
+                                <option value="WEP">WEP</option>
+                                <option value="nopass">Open (no password)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="vcard-fields">
+                        <div class="form-group">
+                            <label for="vc-first">First Name</label>
+                            <input type="text" id="vc-first" placeholder="John">
+                        </div>
+                        <div class="form-group">
+                            <label for="vc-last">Last Name</label>
+                            <input type="text" id="vc-last" placeholder="Doe">
+                        </div>
+                        <div class="form-group">
+                            <label for="vc-phone">Phone</label>
+                            <input type="text" id="vc-phone" placeholder="+1 555 123 4567">
+                        </div>
+                        <div class="form-group">
+                            <label for="vc-email">Email</label>
+                            <input type="email" id="vc-email" placeholder="john@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="vc-org">Organization</label>
+                            <input type="text" id="vc-org" placeholder="Acme Inc.">
+                        </div>
+                    </div>
+
+                    <div class="email-fields">
+                        <div class="form-group">
+                            <label for="email-addr">Email Address</label>
+                            <input type="email" id="email-addr" placeholder="recipient@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="email-subj">Subject</label>
+                            <input type="text" id="email-subj" placeholder="Hello">
+                        </div>
+                        <div class="form-group">
+                            <label for="email-body">Body</label>
+                            <textarea id="email-body" placeholder="Message..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="sms-fields">
+                        <div class="form-group">
+                            <label for="sms-phone">Phone Number</label>
+                            <input type="text" id="sms-phone" placeholder="+1 555 123 4567">
+                        </div>
+                        <div class="form-group">
+                            <label for="sms-msg">Message</label>
+                            <textarea id="sms-msg" placeholder="Pre-filled message..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="color-row">
+                        <div class="form-group">
+                            <label>Foreground</label>
+                            <div class="color-input-wrap">
+                                <input type="color" id="fg-picker" value="#000000">
+                                <input type="text" id="fg-color" name="fg_color" value="#000000">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Background</label>
+                            <div class="color-input-wrap">
+                                <input type="color" id="bg-picker" value="#ffffff">
+                                <input type="text" id="bg-color" name="bg_color" value="#ffffff">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="module-style">Module Style</label>
+                        <select id="module-style" name="module_style">
+                            <option value="square">Square</option>
+                            <option value="rounded">Rounded</option>
+                            <option value="circle">Circle</option>
+                            <option value="gapped">Gapped Square</option>
+                            <option value="vertical">Vertical Bars</option>
+                            <option value="horizontal">Horizontal Bars</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="size">Size (px)</label>
+                        <input type="number" id="size" name="size" value="400" min="100" max="2000" step="50">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="logo">Center Logo (optional)</label>
+                        <input type="file" id="logo" name="logo" accept="image/*">
+                    </div>
+
+                    <button type="submit" class="btn">Generate QR Code</button>
+                </form>
+            </div>
+
+            <div class="preview-section">
+                <h3>Preview</h3>
+                <div class="preview-box" id="preview-box">
+                    <div class="placeholder">Your QR code will appear here</div>
+                </div>
+                <button class="btn download-btn" id="download-btn" style="display:none;">Download PNG</button>
+            </div>
+        </div>
+
+        <footer>QR Forge v0.1.0</footer>
+    </div>
+
+    <script>
+        const form = document.getElementById('qr-form');
+        const previewBox = document.getElementById('preview-box');
+        const downloadBtn = document.getElementById('download-btn');
+        const tabs = document.querySelectorAll('.preset-tab');
+        let currentBlob = null;
+        let activePreset = 'text';
+
+        // Color picker sync
+        document.getElementById('fg-picker').addEventListener('input', e => {
+            document.getElementById('fg-color').value = e.target.value;
+        });
+        document.getElementById('fg-color').addEventListener('input', e => {
+            document.getElementById('fg-picker').value = e.target.value;
+        });
+        document.getElementById('bg-picker').addEventListener('input', e => {
+            document.getElementById('bg-color').value = e.target.value;
+        });
+        document.getElementById('bg-color').addEventListener('input', e => {
+            document.getElementById('bg-picker').value = e.target.value;
+        });
+
+        // Preset tabs
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                activePreset = tab.dataset.preset;
+
+                document.getElementById('data-group').style.display =
+                    activePreset === 'text' ? 'block' : 'none';
+                document.querySelector('.wifi-fields').classList.toggle('visible', activePreset === 'wifi');
+                document.querySelector('.vcard-fields').classList.toggle('visible', activePreset === 'vcard');
+                document.querySelector('.email-fields').classList.toggle('visible', activePreset === 'email');
+                document.querySelector('.sms-fields').classList.toggle('visible', activePreset === 'sms');
+            });
+        });
+
+        function buildQRData() {
+            switch (activePreset) {
+                case 'wifi': {
+                    const ssid = document.getElementById('wifi-ssid').value;
+                    const pass = document.getElementById('wifi-pass').value;
+                    const sec = document.getElementById('wifi-security').value;
+                    return `WIFI:S:${ssid};T:${sec};P:${pass};;`;
+                }
+                case 'vcard': {
+                    const fn = document.getElementById('vc-first').value;
+                    const ln = document.getElementById('vc-last').value;
+                    const ph = document.getElementById('vc-phone').value;
+                    const em = document.getElementById('vc-email').value;
+                    const org = document.getElementById('vc-org').value;
+                    let lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${ln};${fn}`, `FN:${fn} ${ln}`];
+                    if (org) lines.push(`ORG:${org}`);
+                    if (ph) lines.push(`TEL:${ph}`);
+                    if (em) lines.push(`EMAIL:${em}`);
+                    lines.push('END:VCARD');
+                    return lines.join('\n');
+                }
+                case 'email': {
+                    const addr = document.getElementById('email-addr').value;
+                    const subj = document.getElementById('email-subj').value;
+                    const body = document.getElementById('email-body').value;
+                    let mailto = `mailto:${addr}`;
+                    const params = [];
+                    if (subj) params.push(`subject=${encodeURIComponent(subj)}`);
+                    if (body) params.push(`body=${encodeURIComponent(body)}`);
+                    if (params.length) mailto += '?' + params.join('&');
+                    return mailto;
+                }
+                case 'sms': {
+                    const phone = document.getElementById('sms-phone').value;
+                    const msg = document.getElementById('sms-msg').value;
+                    let sms = `sms:${phone}`;
+                    if (msg) sms += `?body=${encodeURIComponent(msg)}`;
+                    return sms;
+                }
+                default:
+                    return document.getElementById('data').value;
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const qrData = buildQRData();
+            if (!qrData.trim()) {
+                previewBox.innerHTML = '<div class="placeholder">Please enter content to encode</div>';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('data', qrData);
+            formData.append('fg_color', document.getElementById('fg-color').value);
+            formData.append('bg_color', document.getElementById('bg-color').value);
+            formData.append('size', document.getElementById('size').value);
+            formData.append('module_style', document.getElementById('module-style').value);
+            formData.append('format', 'png');
+            formData.append('border', '4');
+
+            const logoInput = document.getElementById('logo');
+            if (logoInput.files.length > 0) {
+                formData.append('logo', logoInput.files[0]);
+            }
+
+            previewBox.innerHTML = '<div class="placeholder">Generating...</div>';
+
+            try {
+                const response = await fetch('/generate', { method: 'POST', body: formData });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const blob = await response.blob();
+                currentBlob = blob;
+                const url = URL.createObjectURL(blob);
+                previewBox.innerHTML = `<img src="${url}" alt="Generated QR Code">`;
+                downloadBtn.style.display = 'inline-block';
+            } catch (err) {
+                previewBox.innerHTML = `<div class="placeholder">Error: ${err.message}</div>`;
+            }
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!currentBlob) return;
+            const url = URL.createObjectURL(currentBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'qr-forge.png';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>
