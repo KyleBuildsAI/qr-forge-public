@@ -1,5 +1,9 @@
 # QR Forge
 
+AI-assisted prototype &middot; [Download source](https://github.com/KyleBuildsAI/qr-forge-public/archive/refs/heads/main.zip)
+
+Run the setup commands from the extracted project folder in a Python virtual environment.
+
 Generate styled QR codes with custom colors, logos, and shapes via API, CLI, or web UI.
 
 ## Features
